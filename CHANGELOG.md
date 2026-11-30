@@ -1,5 +1,11 @@
 # hono-webhook-verify
 
+## 0.5.2
+
+### Patch Changes
+
+- [#194](https://github.com/paveg/hono-webhook-verify/pull/194) [`bc27730`](https://github.com/paveg/hono-webhook-verify/commit/bc2773007a8c2c3686657358e9f97e07bdd5dc45) Thanks [@paveg](https://github.com/paveg)! - No breaking changes. Build tooling moves to tsup 9, so the published `.js` and `.cjs` files are byte-identical to the previous release and only the type declarations are reshaped: type-only exports are emitted as `export type { … }`, and subpath declarations import shared types from `../index`. The exported names and types are unchanged, and `attw` reports no resolution problems. Releases are tagged on GitHub again (changesets/action v2).
+
 ## 0.5.1
 
 ### Patch Changes
