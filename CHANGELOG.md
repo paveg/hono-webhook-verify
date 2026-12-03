@@ -1,5 +1,11 @@
 # hono-webhook-verify
 
+## 0.6.0
+
+### Minor Changes
+
+- [#198](https://github.com/paveg/hono-webhook-verify/pull/198) [`2b6fb4d`](https://github.com/paveg/hono-webhook-verify/commit/2b6fb4d15af5225ec820bf3f2c445dc30904a8fe) Thanks [@paveg](https://github.com/paveg)! - No breaking changes. Add a `webhookId` context variable with the sender's ID for the delivery, so handlers can deduplicate retries: Stripe's event `id`, GitHub's `X-GitHub-Delivery`, Slack's `event_id`, Shopify's `X-Shopify-Webhook-Id`, and the Standard Webhooks `webhook-id` header. Twilio, LINE and Discord do not set it, and a value the app set earlier is left as it was when the provider finds no ID. Providers gain an optional `getId` method (also accepted by `defineProvider`), and the `WebhookIdContext` type is exported.
+
 ## 0.5.2
 
 ### Patch Changes
