@@ -70,7 +70,7 @@ export function webhookVerify(options: WebhookVerifyOptions) {
 		}
 		c.set("webhookPayload", payload);
 		const id = provider.getId?.({ headers: c.req.raw.headers, payload });
-		c.set("webhookId", id ? id : undefined);
+		if (id) c.set("webhookId", id);
 
 		await next();
 	});

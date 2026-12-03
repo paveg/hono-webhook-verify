@@ -169,4 +169,23 @@ describe("webhookId", () => {
 		const res = await createApp(provider).request("/webhook", { method: "POST", body: "{}" });
 		expect(await idOf(res)).toBeNull();
 	});
+
+	it("I12: leaves a webhookId the app set earlier when the provider has no id", async () => {
+		const bare: WebhookProvider = { name: "bare", verify: async () => ({ valid: true }) };
+		const empty: WebhookProvider = { ...bare, name: "empty", getId: () => undefined };
+		for (const provider of [bare, empty]) {
+			const app = new Hono<{ Variables: WebhookVerifyVariables }>();
+			app.post(
+				"/webhook",
+				async (c, next) => {
+					c.set("webhookId", "mine-1");
+					await next();
+				},
+				webhookVerify({ provider }),
+				(c) => c.json({ id: c.get("webhookId") ?? null }),
+			);
+			const res = await app.request("/webhook", { method: "POST", body: "{}" });
+			expect(await idOf(res)).toBe("mine-1");
+		}
+	});
 });

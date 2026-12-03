@@ -247,16 +247,23 @@ Senders retry deliveries, so the same event can reach your handler more than onc
 | Standard Webhooks | `webhook-id` header |
 | Twilio, LINE, Discord | not set (`undefined`) |
 
+`webhookId` is set only when the provider finds an ID; otherwise the variable is left as it was.
+
+> **Note:** GitHub's and Shopify's signatures cover only the body, not the `X-GitHub-Delivery` / `X-Shopify-Webhook-Id` header. The sender's own retries keep the same ID, so they are deduplicated. But anyone holding a copy of a signed request can resend it with a different ID and it passes verification and runs the handler again, and a signed request sent first under a known ID makes the real delivery with that ID fail the fingerprint check. Neither provider signs a timestamp, so this replay risk exists without `webhookId` too. If it matters, also deduplicate on an ID inside the signed body (for example the resource's own ID), keep the secret private, and rotate it if a signed request leaks.
+
+Keep idempotency records at least as long as the sender retries. hono-idempotency stores records for 24 hours by default, while Stripe retries for up to 3 days, so set the store's `ttl` to cover that.
+
 Pair it with [hono-idempotency](https://github.com/paveg/hono-idempotency) to run the handler once per delivery. This needs a hono-idempotency release with the `key` option ([paveg/hono-idempotency#211](https://github.com/paveg/hono-idempotency/issues/211)); v0.9.2 and earlier do not have it.
 
 ```ts
 import { idempotency } from "hono-idempotency";
+import { kvStore } from "hono-idempotency/stores/cloudflare-kv";
 
 app.post(
   "/webhooks/stripe",
   webhookVerify({ provider: stripe({ secret: env.STRIPE_WEBHOOK_SECRET }) }),
   idempotency({
-    store,
+    store: kvStore({ namespace: env.IDEMPOTENCY_KV, ttl: 3 * 24 * 60 * 60 }), // 3 days
     cacheKeyPrefix: "stripe",
     key: (c) => c.get("webhookId"),
   }),
