@@ -232,6 +232,47 @@ After successful verification, the middleware sets these variables on the Hono c
 | `webhookRawBody` | `string` | The raw request body |
 | `webhookPayload` | `unknown` | Parsed JSON payload (or `null` if not JSON) |
 | `webhookProvider` | `string` | Provider name (e.g., `"stripe"`, `"github"`) |
+| `webhookId` | `string \| undefined` | The sender's ID for this delivery, for deduplicating retries (see below) |
+
+### Deduplicating retries with `webhookId`
+
+Senders retry deliveries, so the same event can reach your handler more than once. `webhookId` gives you the sender's ID for the delivery, read from where each provider puts it:
+
+| Provider | Source |
+|----------|--------|
+| Stripe | `id` in the body (the event ID, e.g. `evt_...`) |
+| GitHub | `X-GitHub-Delivery` header |
+| Slack | `event_id` in the body (Events API only; slash commands and interactions have none) |
+| Shopify | `X-Shopify-Webhook-Id` header |
+| Standard Webhooks | `webhook-id` header |
+| Twilio, LINE, Discord | not set (`undefined`) |
+
+Pair it with [hono-idempotency](https://github.com/paveg/hono-idempotency) to run the handler once per delivery:
+
+```ts
+import { idempotency } from "hono-idempotency";
+
+app.post(
+  "/webhooks/stripe",
+  webhookVerify({ provider: stripe({ secret: env.STRIPE_WEBHOOK_SECRET }) }),
+  idempotency({
+    store,
+    cacheKeyPrefix: "stripe",
+    key: (c) => c.get("webhookId"),
+  }),
+  (c) => c.json({ received: true }),
+);
+```
+
+A custom provider can supply its own ID with `getId`:
+
+```ts
+const custom = defineProvider<{ secret: string }>((options) => ({
+  name: "custom",
+  async verify({ rawBody, headers }) { /* ... */ },
+  getId: ({ headers, payload }) => headers.get("X-Delivery-Id") ?? undefined,
+}));
+```
 
 For TypeScript, use the `WebhookVerifyVariables` type:
 

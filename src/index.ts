@@ -15,6 +15,7 @@ export type {
 	VerifyContext,
 	VerifyFailureReason,
 	VerifyResult,
+	WebhookIdContext,
 	WebhookProvider,
 } from "./providers/types.js";
 export type {
