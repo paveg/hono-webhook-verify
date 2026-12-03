@@ -247,7 +247,7 @@ Senders retry deliveries, so the same event can reach your handler more than onc
 | Standard Webhooks | `webhook-id` header |
 | Twilio, LINE, Discord | not set (`undefined`) |
 
-Pair it with [hono-idempotency](https://github.com/paveg/hono-idempotency) to run the handler once per delivery:
+Pair it with [hono-idempotency](https://github.com/paveg/hono-idempotency) to run the handler once per delivery. This needs a hono-idempotency release with the `key` option ([paveg/hono-idempotency#211](https://github.com/paveg/hono-idempotency/issues/211)); v0.9.2 and earlier do not have it.
 
 ```ts
 import { idempotency } from "hono-idempotency";
