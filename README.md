@@ -232,7 +232,7 @@ After successful verification, the middleware sets these variables on the Hono c
 | `webhookRawBody` | `string` | The raw request body |
 | `webhookPayload` | `unknown` | Parsed JSON payload (or `null` if not JSON) |
 | `webhookProvider` | `string` | Provider name (e.g., `"stripe"`, `"github"`) |
-| `webhookId` | `string \| undefined` | The sender's ID for this delivery, for deduplicating retries (see below) |
+| `webhookId` | `string \| undefined` (optional) | The sender's ID for this delivery, for deduplicating retries (see below) |
 
 ### Deduplicating retries with `webhookId`
 

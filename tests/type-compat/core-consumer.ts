@@ -71,6 +71,12 @@ const _vars: WebhookVerifyVariables = {
 	webhookProvider: "stripe",
 	webhookId: "evt_123",
 };
+// Objects written against 0.5.x (without webhookId) must keep compiling
+const _varsWithoutId: WebhookVerifyVariables = {
+	webhookRawBody: "",
+	webhookPayload: null,
+	webhookProvider: "stripe",
+};
 
 const _middleware = webhookVerify({ provider: _provider });
 

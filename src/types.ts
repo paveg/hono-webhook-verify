@@ -21,5 +21,5 @@ export interface WebhookVerifyVariables {
 	webhookPayload: unknown;
 	webhookProvider: string;
 	/** Sender's delivery identifier for deduplicating retries, when the provider exposes one */
-	webhookId: string | undefined;
+	webhookId?: string;
 }
