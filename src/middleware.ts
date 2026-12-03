@@ -62,11 +62,15 @@ export function webhookVerify(options: WebhookVerifyOptions) {
 
 		c.set("webhookRawBody", rawBody);
 		c.set("webhookProvider", provider.name);
+		let payload: unknown;
 		try {
-			c.set("webhookPayload", JSON.parse(rawBody));
+			payload = JSON.parse(rawBody);
 		} catch {
-			c.set("webhookPayload", null);
+			payload = null;
 		}
+		c.set("webhookPayload", payload);
+		const id = provider.getId?.({ headers: c.req.raw.headers, payload });
+		if (id) c.set("webhookId", id);
 
 		await next();
 	});

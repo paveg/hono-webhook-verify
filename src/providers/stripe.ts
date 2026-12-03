@@ -1,6 +1,7 @@
 import { DEFAULT_TOLERANCE_S } from "../constants.js";
 import { fromHex, hmac, timingSafeEqual } from "../crypto.js";
 import { validateTimestamp } from "../timestamp.js";
+import { stringField } from "./id.js";
 import type { WebhookProvider } from "./types.js";
 
 export interface StripeOptions {
@@ -60,5 +61,6 @@ export function stripe(options: StripeOptions): WebhookProvider {
 
 			return { valid: true };
 		},
+		getId: ({ payload }) => stringField(payload, "id"),
 	};
 }

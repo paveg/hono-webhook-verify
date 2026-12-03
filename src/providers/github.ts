@@ -42,5 +42,6 @@ export function github(options: GitHubOptions): WebhookProvider {
 
 			return { valid: true };
 		},
+		getId: ({ headers }) => headers.get("X-GitHub-Delivery") ?? undefined,
 	};
 }

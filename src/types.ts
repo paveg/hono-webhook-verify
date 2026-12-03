@@ -20,4 +20,6 @@ export interface WebhookVerifyVariables {
 	webhookRawBody: string;
 	webhookPayload: unknown;
 	webhookProvider: string;
+	/** Sender's delivery identifier for deduplicating retries, when the provider exposes one */
+	webhookId?: string;
 }

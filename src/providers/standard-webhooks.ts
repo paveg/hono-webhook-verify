@@ -142,5 +142,6 @@ export function standardWebhooks(options: StandardWebhooksOptions): WebhookProvi
 
 			return { valid: true };
 		},
+		getId: ({ headers }) => headers.get("webhook-id") ?? undefined,
 	};
 }

@@ -5,6 +5,7 @@ import type {
 	VerifyContext,
 	VerifyFailureReason,
 	VerifyResult,
+	WebhookIdContext,
 	WebhookProvider,
 	WebhookVerifyError,
 	WebhookVerifyOptions,
@@ -37,6 +38,15 @@ const _provider: WebhookProvider = {
 	},
 };
 
+const _idCtx: WebhookIdContext = { headers: new Headers(), payload: null };
+const _providerWithId: WebhookProvider = {
+	name: "test-id",
+	async verify(_c) {
+		return { valid: true };
+	},
+	getId: ({ headers }) => headers.get("X-Id") ?? undefined,
+};
+
 const _factory: ProviderFactory<{ secret: string }> = (opts) => ({
 	name: "custom",
 	async verify(_c) {
@@ -56,6 +66,13 @@ const _err: WebhookVerifyError = {
 
 const _opts: WebhookVerifyOptions = { provider: _provider };
 const _vars: WebhookVerifyVariables = {
+	webhookRawBody: "",
+	webhookPayload: null,
+	webhookProvider: "stripe",
+	webhookId: "evt_123",
+};
+// Objects written against 0.5.x (without webhookId) must keep compiling
+const _varsWithoutId: WebhookVerifyVariables = {
 	webhookRawBody: "",
 	webhookPayload: null,
 	webhookProvider: "stripe",

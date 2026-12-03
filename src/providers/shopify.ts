@@ -31,5 +31,6 @@ export function shopify(options: ShopifyOptions): WebhookProvider {
 
 			return { valid: true };
 		},
+		getId: ({ headers }) => headers.get("X-Shopify-Webhook-Id") ?? undefined,
 	};
 }
