@@ -6,7 +6,8 @@ The middleware reads the raw request body once, runs constant-time signature ver
 
 ## Docs
 
-- [README](https://github.com/paveg/hono-webhook-verify/blob/main/README.md): Installation, quick start, per-provider examples, runtime guides (Cloudflare Workers / Deno / Bun), troubleshooting, and security notes.
+- [README](https://github.com/paveg/hono-webhook-verify/blob/main/README.md): Installation, quick start, provider table, context variables, retry deduplication with hono-idempotency, errors.
+- [Guide](https://github.com/paveg/hono-webhook-verify/blob/main/docs/guide.md): Provider options, custom providers, signStandardWebhook, webhookId replay notes, error helpers, multi-provider endpoints, runtimes (Cloudflare Workers / Deno / Bun), troubleshooting, security notes.
 - [Architecture](https://github.com/paveg/hono-webhook-verify/blob/main/docs/architecture.md): Internal module layout and request lifecycle.
 - [Spec](https://github.com/paveg/hono-webhook-verify/blob/main/docs/spec.md): Behavioral specification for the middleware and provider contract.
 - [Overview](https://github.com/paveg/hono-webhook-verify/blob/main/docs/overview.md): Project goals and scope.
