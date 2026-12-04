@@ -74,3 +74,36 @@ describe("middleware fallback when hono-problem-details is unavailable", () => {
 		expect(res.headers.get("Content-Type")).toBe("application/problem+json; charset=utf-8");
 	});
 });
+
+describe("middleware with hono-problem-details installed", () => {
+	beforeEach(() => {
+		vi.resetModules();
+	});
+
+	it("builds the error response through hono-problem-details", async () => {
+		const seen: unknown[] = [];
+		vi.doMock("hono-problem-details", () => ({
+			problemDetails: (input: unknown) => {
+				seen.push(input);
+				return { getResponse: () => new Response("from-pd", { status: 499 }) };
+			},
+		}));
+		const { webhookVerify } = await import("../src/middleware.js");
+		const app = new Hono();
+		app.post("/webhook", webhookVerify({ provider: rejectingProvider }), (c) =>
+			c.json({ ok: true }),
+		);
+
+		const res = await app.request("/webhook", { method: "POST", body: "{}" });
+		expect(res.status).toBe(499);
+		expect(await res.text()).toBe("from-pd");
+		expect(seen).toEqual([
+			{
+				type: "https://hono-webhook-verify.dev/errors/invalid-signature",
+				title: "Webhook signature verification failed",
+				status: 401,
+				detail: "Signature verification failed",
+			},
+		]);
+	});
+});

@@ -30,7 +30,11 @@ export function twilio(options: TwilioOptions): WebhookProvider {
 			params.forEach((value, key) => {
 				entries.push([key, value]);
 			});
-			entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+			entries.sort(([a], [b]) => {
+				if (a < b) return -1;
+				// Stryker disable next-line ConditionalExpression,EqualityOperator: equivalent, sort only checks for a negative result
+				return a > b ? 1 : 0;
+			});
 			let dataToSign = url;
 			for (const [key, value] of entries) {
 				dataToSign += key + value;

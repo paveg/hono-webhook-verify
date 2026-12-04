@@ -11,6 +11,7 @@ export async function hmac(
 		"raw",
 		keyData,
 		{ name: "HMAC", hash: algorithm },
+		// Stryker disable next-line BooleanLiteral: equivalent, the key is never exported
 		false,
 		["sign"],
 	);
@@ -42,14 +43,14 @@ export function fromHex(hex: string): ArrayBuffer | null {
 	const len = hex.length;
 	if (len % 2 !== 0) return null;
 	const bytes = new Uint8Array(len >>> 1);
-	for (let i = 0; i < len; i += 2) {
-		const c1 = hex.charCodeAt(i);
-		const c2 = hex.charCodeAt(i + 1);
+	for (const j of bytes.keys()) {
+		const c1 = hex.charCodeAt(2 * j);
+		const c2 = hex.charCodeAt(2 * j + 1);
 		if (c1 >= 128 || c2 >= 128) return null;
 		const hi = HEX_NIBBLE[c1];
 		const lo = HEX_NIBBLE[c2];
 		if (hi === -1 || lo === -1) return null;
-		bytes[i >>> 1] = (hi << 4) | lo;
+		bytes[j] = (hi << 4) | lo;
 	}
 	return bytes.buffer;
 }
@@ -63,12 +64,7 @@ export function toBase64(buffer: ArrayBuffer): string {
 /** Decode a base64 string into an ArrayBuffer. Returns null for invalid input. */
 export function fromBase64(b64: string): ArrayBuffer | null {
 	try {
-		const binary = atob(b64);
-		const bytes = new Uint8Array(binary.length);
-		for (let i = 0; i < binary.length; i++) {
-			bytes[i] = binary.charCodeAt(i);
-		}
-		return bytes.buffer;
+		return Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)).buffer;
 	} catch {
 		return null;
 	}
@@ -100,8 +96,8 @@ export function timingSafeEqual(a: ArrayBuffer, b: ArrayBuffer): boolean {
 	const viewA = new Uint8Array(a);
 	const viewB = new Uint8Array(b);
 	let diff = 0;
-	for (let i = 0; i < viewA.length; i++) {
-		diff |= viewA[i] ^ viewB[i];
+	for (const [i, byte] of viewA.entries()) {
+		diff |= byte ^ viewB[i];
 	}
 	return diff === 0;
 }

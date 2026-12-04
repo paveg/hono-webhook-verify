@@ -7,6 +7,21 @@ import {
 } from "../src/errors.js";
 
 describe("error constructors", () => {
+	it("each constructor returns its full problem detail", () => {
+		expect(missingSignature("d")).toEqual({
+			type: "https://hono-webhook-verify.dev/errors/missing-signature",
+			title: "Missing webhook signature",
+			status: 401,
+			detail: "d",
+		});
+		expect(timestampExpired("d")).toEqual({
+			type: "https://hono-webhook-verify.dev/errors/timestamp-expired",
+			title: "Webhook timestamp expired",
+			status: 401,
+			detail: "d",
+		});
+	});
+
 	it("bodyReadFailed returns RFC 9457 problem detail", () => {
 		const error = bodyReadFailed("Could not read the request body");
 		expect(error).toEqual({

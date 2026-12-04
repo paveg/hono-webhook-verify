@@ -254,3 +254,23 @@ describe("discord provider", () => {
 		}
 	});
 });
+
+describe("discord key cache", () => {
+	it("imports the public key once across verifications", async () => {
+		const { vi } = await import("vitest");
+		const spy = vi.spyOn(crypto.subtle, "importKey");
+		try {
+			const provider = discord({ publicKey: PUBLIC_KEY });
+			for (const body of ["one", "two"]) {
+				const sig = await generateDiscordSignature(body, TIMESTAMP, PRIVATE_KEY);
+				await provider.verify({
+					rawBody: body,
+					headers: new Headers({ "X-Signature-Ed25519": sig, "X-Signature-Timestamp": TIMESTAMP }),
+				});
+			}
+			expect(spy.mock.calls.filter(([, , alg]) => alg === "Ed25519")).toHaveLength(1);
+		} finally {
+			spy.mockRestore();
+		}
+	});
+});
