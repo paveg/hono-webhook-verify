@@ -1,5 +1,11 @@
 # hono-webhook-verify
 
+## 0.6.1
+
+### Patch Changes
+
+- [#202](https://github.com/paveg/hono-webhook-verify/pull/202) [`3a23013`](https://github.com/paveg/hono-webhook-verify/commit/3a23013ff4608e3b00f0d7afbfe5a7dce4dc714f) Thanks [@paveg](https://github.com/paveg)! - twilio: sort the values of a repeated parameter and drop repeats before signing, as twilio-node does. Requests with a repeated parameter whose values were not already in sorted order failed verification.
+
 ## 0.6.0
 
 ### Minor Changes
