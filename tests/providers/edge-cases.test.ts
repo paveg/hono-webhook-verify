@@ -121,10 +121,18 @@ describe("twilio parameter order", () => {
 		expect(await verify(body, signature)).toEqual({ valid: true });
 	});
 
-	it("keeps duplicate keys in body order", async () => {
-		const body = "b=x&a=2&a=1&a=3&c=y";
-		const signature = await sign(`${URL}a2a1a3bxcy`);
+	it("sorts the values of a repeated key and drops repeats, like twilio-node", async () => {
+		const body = "b=x&a=2&a=1&a=3&a=1&c=y";
+		const signature = await sign(`${URL}a1a2a3bxcy`);
 		expect(await verify(body, signature)).toEqual({ valid: true });
+	});
+
+	it("rejects a signature over repeated values in body order", async () => {
+		const signature = await sign(`${URL}a2a1`);
+		expect(await verify("a=2&a=1", signature)).toEqual({
+			valid: false,
+			reason: "invalid-signature",
+		});
 	});
 });
 
