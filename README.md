@@ -253,17 +253,17 @@ Senders retry deliveries, so the same event can reach your handler more than onc
 
 Keep idempotency records at least as long as the sender retries. hono-idempotency stores records for 24 hours by default, while Stripe retries for up to 3 days, so set the store's `ttl` to cover that.
 
-Pair it with [hono-idempotency](https://github.com/paveg/hono-idempotency) to run the handler once per delivery. This needs hono-idempotency v0.10.0 or later, which added the `key` option.
+Pair it with [hono-idempotency](https://github.com/paveg/hono-idempotency) to run the handler once per delivery. This needs hono-idempotency v0.10.0 or later, which added the `key` option. Requests without a `webhookId` (Twilio, LINE, Discord, and Slack requests without an `event_id`) pass through without deduplication, so their retries can run the handler again.
 
 ```ts
 import { idempotency } from "hono-idempotency";
-import { kvStore } from "hono-idempotency/stores/cloudflare-kv";
+import { d1Store } from "hono-idempotency/stores/cloudflare-d1";
 
 app.post(
   "/webhooks/stripe",
   webhookVerify({ provider: stripe({ secret: env.STRIPE_WEBHOOK_SECRET }) }),
   idempotency({
-    store: kvStore({ namespace: env.IDEMPOTENCY_KV, ttl: 3 * 24 * 60 * 60 }), // 3 days
+    store: d1Store({ database: env.IDEMPOTENCY_DB, ttl: 3 * 24 * 60 * 60 }), // 3 days
     cacheKeyPrefix: "stripe",
     key: (c) => c.get("webhookId"),
   }),
