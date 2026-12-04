@@ -62,6 +62,30 @@ describe("fromHex", () => {
 		expect(fromHex("\u00e9\u00e9")).toBeNull();
 	});
 
+	it("returns null for a non-ASCII character in either position of a pair", () => {
+		// Even lengths, so the length check cannot be what rejects them.
+		expect(fromHex("ff\u0080f")).toBeNull();
+		expect(fromHex("fff\u0080")).toBeNull();
+		expect(fromHex("\u00e9f")).toBeNull();
+	});
+
+	it("returns null for a non-hex character in either position of a pair", () => {
+		expect(fromHex("0g")).toBeNull();
+		expect(fromHex("g0")).toBeNull();
+		expect(fromHex("0G")).toBeNull();
+		expect(fromHex("0:")).toBeNull();
+		expect(fromHex("/0")).toBeNull();
+		expect(fromHex("0@")).toBeNull();
+	});
+
+	it("decodes every hex digit in both cases", () => {
+		const lower = fromHex("0123456789abcdef") as ArrayBuffer;
+		const upper = fromHex("0123456789ABCDEF") as ArrayBuffer;
+		const want = new Uint8Array([0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef]);
+		expect(new Uint8Array(lower)).toEqual(want);
+		expect(new Uint8Array(upper)).toEqual(want);
+	});
+
 	it("handles empty string", () => {
 		const buf = fromHex("") as ArrayBuffer;
 		expect(buf.byteLength).toBe(0);
@@ -94,6 +118,30 @@ describe("fromBase64", () => {
 
 	it("returns null for invalid base64", () => {
 		expect(fromBase64("!!!")).toBeNull();
+	});
+
+	it("returns null for a non-ASCII character in either position of a pair", () => {
+		// Even lengths, so the length check cannot be what rejects them.
+		expect(fromHex("ff\u0080f")).toBeNull();
+		expect(fromHex("fff\u0080")).toBeNull();
+		expect(fromHex("\u00e9f")).toBeNull();
+	});
+
+	it("returns null for a non-hex character in either position of a pair", () => {
+		expect(fromHex("0g")).toBeNull();
+		expect(fromHex("g0")).toBeNull();
+		expect(fromHex("0G")).toBeNull();
+		expect(fromHex("0:")).toBeNull();
+		expect(fromHex("/0")).toBeNull();
+		expect(fromHex("0@")).toBeNull();
+	});
+
+	it("decodes every hex digit in both cases", () => {
+		const lower = fromHex("0123456789abcdef") as ArrayBuffer;
+		const upper = fromHex("0123456789ABCDEF") as ArrayBuffer;
+		const want = new Uint8Array([0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef]);
+		expect(new Uint8Array(lower)).toEqual(want);
+		expect(new Uint8Array(upper)).toEqual(want);
 	});
 
 	it("handles empty string", () => {

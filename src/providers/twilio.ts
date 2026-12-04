@@ -24,16 +24,18 @@ export function twilio(options: TwilioOptions): WebhookProvider {
 				return { valid: false, reason: "invalid-signature" };
 			}
 
-			// Twilio signs: URL + sorted POST parameters
-			const params = new URLSearchParams(rawBody);
-			const entries: [string, string][] = [];
-			params.forEach((value, key) => {
-				entries.push([key, value]);
+			// Twilio signs the URL, then each key in sorted order followed by its values, sorted and
+			// with repeats removed (twilio-node's getExpectedTwilioSignature).
+			const values = new Map<string, Set<string>>();
+			new URLSearchParams(rawBody).forEach((value, key) => {
+				const set = values.get(key) ?? new Set<string>();
+				values.set(key, set.add(value));
 			});
-			entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 			let dataToSign = url;
-			for (const [key, value] of entries) {
-				dataToSign += key + value;
+			for (const key of [...values.keys()].sort()) {
+				for (const value of [...(values.get(key) as Set<string>)].sort()) {
+					dataToSign += key + value;
+				}
 			}
 
 			const expected = await hmac("SHA-1", authToken, dataToSign);

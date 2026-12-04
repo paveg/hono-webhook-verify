@@ -27,6 +27,7 @@ export function discord(options: DiscordOptions): WebhookProvider {
 
 	function getKey(): Promise<CryptoKey> {
 		if (!keyPromise) {
+			// Stryker disable next-line BooleanLiteral: equivalent, the key is never exported
 			keyPromise = crypto.subtle.importKey("raw", keyBytes, "Ed25519", false, ["verify"]);
 		}
 		return keyPromise;

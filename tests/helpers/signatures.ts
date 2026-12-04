@@ -84,15 +84,12 @@ export async function generateTwilioSignature(
 ): Promise<string> {
 	let dataToSign = url;
 	if (rawBody !== undefined) {
-		// Replicate the provider's signing logic for raw body
+		// twilio-node: keys sorted, each key's values sorted with repeats removed
 		const p = new URLSearchParams(rawBody);
-		const entries: [string, string][] = [];
-		p.forEach((value, key) => {
-			entries.push([key, value]);
-		});
-		entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-		for (const [key, value] of entries) {
-			dataToSign += key + value;
+		for (const key of [...new Set(p.keys())].sort()) {
+			for (const value of [...new Set(p.getAll(key))].sort()) {
+				dataToSign += key + value;
+			}
 		}
 	} else {
 		const sortedKeys = Object.keys(params).sort();

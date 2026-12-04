@@ -19,6 +19,7 @@ pnpm install
 | `pnpm lint` | Lint and format check |
 | `pnpm lint:fix` | Auto-fix lint and format issues |
 | `pnpm typecheck` | TypeScript type checking |
+| `pnpm mutation` | Run Stryker mutation testing (CI breaks below 95%) |
 | `pnpm build` | Build with tsup |
 
 ## Adding a New Provider

@@ -242,4 +242,41 @@ describe("webhookVerify middleware", () => {
 		expect(body.custom).toBe(true);
 		expect(body.title).toBe("Failed to read request body");
 	});
+	it("M16: maps each failure reason to its detail message", async () => {
+		const details: Record<string, string> = {};
+		for (const reason of ["missing-signature", "invalid-signature", "timestamp-expired"] as const) {
+			const app = new Hono<{ Variables: WebhookVerifyVariables }>();
+			app.post(
+				"/webhook",
+				webhookVerify({
+					provider: { name: "test", verify: async () => ({ valid: false, reason }) },
+					onError: (error, c) => c.json(error, 401),
+				}),
+				(c) => c.json({ ok: true }),
+			);
+			const res = await app.request("/webhook", { method: "POST", body: BODY });
+			details[reason] = (await res.json()).detail;
+		}
+		expect(details).toEqual({
+			"missing-signature": "Required webhook signature header is missing",
+			"invalid-signature": "Signature verification failed",
+			"timestamp-expired": "Webhook timestamp is outside the allowed tolerance",
+		});
+	});
+
+	it("M17: body read failure has its detail message", async () => {
+		const app = new Hono<{ Variables: WebhookVerifyVariables }>();
+		app.post(
+			"/webhook",
+			webhookVerify({
+				provider: github({ secret: GITHUB_SECRET }),
+				onError: (error, c) => c.json(error, 400),
+			}),
+			(c) => c.json({ ok: true }),
+		);
+		const original = new Request("http://localhost/webhook", { method: "POST", body: BODY });
+		await original.text();
+		const res = await app.fetch(original);
+		expect((await res.json()).detail).toBe("Could not read the request body");
+	});
 });
