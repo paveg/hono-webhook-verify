@@ -253,7 +253,7 @@ Senders retry deliveries, so the same event can reach your handler more than onc
 
 Keep idempotency records at least as long as the sender retries. hono-idempotency stores records for 24 hours by default, while Stripe retries for up to 3 days, so set the store's `ttl` to cover that.
 
-Pair it with [hono-idempotency](https://github.com/paveg/hono-idempotency) to run the handler once per delivery. This needs a hono-idempotency release with the `key` option ([paveg/hono-idempotency#211](https://github.com/paveg/hono-idempotency/issues/211)); v0.9.2 and earlier do not have it.
+Pair it with [hono-idempotency](https://github.com/paveg/hono-idempotency) to run the handler once per delivery. This needs hono-idempotency v0.10.0 or later, which added the `key` option.
 
 ```ts
 import { idempotency } from "hono-idempotency";
