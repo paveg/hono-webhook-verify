@@ -11,7 +11,7 @@ export async function hmac(
 		"raw",
 		keyData,
 		{ name: "HMAC", hash: algorithm },
-		// Stryker disable next-line BooleanLiteral: equivalent, the key is never exported
+		// mutator-disable-next-line BooleanLiteral: equivalent, the key is never exported
 		false,
 		["sign"],
 	);
