@@ -279,4 +279,14 @@ describe("webhookVerify middleware", () => {
 		const res = await app.fetch(original);
 		expect((await res.json()).detail).toBe("Could not read the request body");
 	});
+
+	it("M18: waits for an async handler before responding", async () => {
+		const app = createGitHubApp(async (c) => {
+			await new Promise((r) => setTimeout(r, 5));
+			return c.text("late");
+		});
+		const res = await githubRequest(app);
+		expect(res.status).toBe(200);
+		expect(await res.text()).toBe("late");
+	});
 });

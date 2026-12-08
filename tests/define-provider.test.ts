@@ -99,4 +99,9 @@ describe("defineProvider", () => {
 		});
 		expect(res.status).toBe(401);
 	});
+
+	it("M4: a provider defined without getId has no getId key", () => {
+		const provider = customProvider({ secret: SECRET });
+		expect(Object.keys(provider)).toEqual(["name", "verify"]);
+	});
 });
