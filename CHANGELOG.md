@@ -1,5 +1,11 @@
 # hono-webhook-verify
 
+## 0.6.2
+
+### Patch Changes
+
+- [#206](https://github.com/paveg/hono-webhook-verify/pull/206) [`0d19ac8`](https://github.com/paveg/hono-webhook-verify/commit/0d19ac881fc60b7e2b3b0c72d3891402a4732678) Thanks [@paveg](https://github.com/paveg)! - No breaking changes. Hono 5.0.0 is supported: the existing peer range `hono >=4.13.7` already admits it, and CI now tests against `hono@^5` instead of the 5.0.0 release candidate.
+
 ## 0.6.1
 
 ### Patch Changes
