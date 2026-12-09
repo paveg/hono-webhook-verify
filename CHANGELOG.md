@@ -1,5 +1,11 @@
 # hono-webhook-verify
 
+## 0.6.3
+
+### Patch Changes
+
+- [#209](https://github.com/paveg/hono-webhook-verify/pull/209) [`e1302ef`](https://github.com/paveg/hono-webhook-verify/commit/e1302ef51bf5487ce43571959c5e3b79ed52b611) Thanks [@paveg](https://github.com/paveg)! - No breaking changes. The package no longer ships `.js.map` / `.cjs.map` source maps, matching hono-problem-details. The install shrinks from 220.5 kB to 92.7 kB unpacked, 32.6 kB to 19.5 kB packed. The JavaScript that apps bundle is byte-for-byte the same apart from the removed `//# sourceMappingURL` comments.
+
 ## 0.6.2
 
 ### Patch Changes
