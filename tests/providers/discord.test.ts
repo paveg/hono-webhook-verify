@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+
 import { discord } from "../../src/providers/discord.js";
 import { generateDiscordSignature, generateEd25519KeyPair } from "../helpers/signatures.js";
 
@@ -265,7 +266,10 @@ describe("discord key cache", () => {
 				const sig = await generateDiscordSignature(body, TIMESTAMP, PRIVATE_KEY);
 				await provider.verify({
 					rawBody: body,
-					headers: new Headers({ "X-Signature-Ed25519": sig, "X-Signature-Timestamp": TIMESTAMP }),
+					headers: new Headers({
+						"X-Signature-Ed25519": sig,
+						"X-Signature-Timestamp": TIMESTAMP,
+					}),
 				});
 			}
 			expect(spy.mock.calls.filter(([, , alg]) => alg === "Ed25519")).toHaveLength(1);

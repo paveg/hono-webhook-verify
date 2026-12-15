@@ -55,7 +55,9 @@ function decodeSecret(secret: string): ArrayBuffer {
 	}
 	const keyBytes = fromBase64(base64Key);
 	if (!keyBytes) {
-		throw new Error("standard-webhooks: secret must be valid base64 (with optional whsec_ prefix)");
+		throw new Error(
+			"standard-webhooks: secret must be valid base64 (with optional whsec_ prefix)",
+		);
 	}
 	return keyBytes;
 }
@@ -81,7 +83,9 @@ export async function signStandardWebhook(
 	}
 	const timestamp = options.timestamp ?? Math.floor(Date.now() / 1000);
 	if (!Number.isSafeInteger(timestamp) || timestamp <= 0) {
-		throw new Error("standard-webhooks: timestamp must be a positive integer number of seconds");
+		throw new Error(
+			"standard-webhooks: timestamp must be a positive integer number of seconds",
+		);
 	}
 	// The Standard Webhooks spec forbids '.' in ids because the signed content is
 	// `id.timestamp.body`; Headers also rejects whitespace and non-ASCII characters.

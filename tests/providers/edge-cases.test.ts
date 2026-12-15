@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { hmac, toBase64, toHex } from "../../src/crypto.js";
 import { discord } from "../../src/providers/discord.js";
 import { github } from "../../src/providers/github.js";
@@ -69,7 +70,11 @@ describe("signature prefixes", () => {
 
 	it("standard-webhooks rejects a valid digest under another version prefix", async () => {
 		const b64 = btoa(String.fromCharCode(...new Uint8Array(32).fill(1)));
-		const { signature, timestamp } = await generateStandardWebhooksSignature(BODY, b64, "msg_1");
+		const { signature, timestamp } = await generateStandardWebhooksSignature(
+			BODY,
+			b64,
+			"msg_1",
+		);
 		const result = await standardWebhooks({ secret: `whsec_${b64}` }).verify({
 			rawBody: BODY,
 			headers: new Headers({
@@ -96,7 +101,9 @@ describe("stripe header parsing", () => {
 
 	it("trims spaces around keys and values", async () => {
 		const { header } = await generateStripeSignature(BODY, "s");
-		expect(await verify(header.replace(",", " , ").replace("=", " = "))).toEqual({ valid: true });
+		expect(await verify(header.replace(",", " , ").replace("=", " = "))).toEqual({
+			valid: true,
+		});
 	});
 
 	it("accepts any of several v1 signatures", async () => {

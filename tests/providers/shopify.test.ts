@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { shopify } from "../../src/providers/shopify.js";
 import { generateShopifySignature } from "../helpers/signatures.js";
 

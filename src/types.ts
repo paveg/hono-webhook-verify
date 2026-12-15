@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+
 import type { WebhookProvider } from "./providers/types.js";
 
 /** Middleware options */

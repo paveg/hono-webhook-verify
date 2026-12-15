@@ -1,4 +1,5 @@
 import { createMiddleware } from "hono/factory";
+
 import { getHonoProblemDetails } from "./compat.js";
 import { bodyReadFailed, invalidSignature, missingSignature, timestampExpired } from "./errors.js";
 import type { VerifyFailureReason } from "./providers/types.js";
