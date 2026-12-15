@@ -43,7 +43,7 @@ Absorbs per-provider HMAC differences so you can add verification in one line.
 | createMiddleware() | Yes | Yes |
 | Type-safe context | `c.get('idempotencyKey')` | `c.get('webhookPayload')` |
 | RFC 9457 errors | Yes | Yes |
-| Tooling | biome + TS strict + vitest + tsup | Same |
+| Tooling | oxlint + oxfmt + TS strict + vitest + tsup | Same |
 
 ## Success Metrics
 

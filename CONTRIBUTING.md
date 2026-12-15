@@ -131,8 +131,8 @@ All four must pass before submitting your PR.
 
 ## Code Style
 
-- Formatting and linting are handled by [Biome](https://biomejs.dev/). Run `pnpm lint:fix` to auto-fix.
-- No `eslint` or `prettier` — Biome handles both.
+- Linting is handled by [oxlint](https://oxc.rs/docs/guide/usage/linter) and formatting by [oxfmt](https://oxc.rs/docs/guide/usage/formatter). Run `pnpm lint:fix` to auto-fix.
+- No `eslint` or `prettier` — oxlint and oxfmt handle both.
 
 ## Pull Requests
 

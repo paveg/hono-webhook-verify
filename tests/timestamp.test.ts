@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { validateTimestamp } from "../src/timestamp.js";
 
 describe("validateTimestamp", () => {
@@ -8,7 +9,10 @@ describe("validateTimestamp", () => {
 	});
 
 	it("returns missing-signature for NaN", () => {
-		expect(validateTimestamp("abc", 300)).toEqual({ valid: false, reason: "missing-signature" });
+		expect(validateTimestamp("abc", 300)).toEqual({
+			valid: false,
+			reason: "missing-signature",
+		});
 	});
 
 	it("returns missing-signature for zero", () => {
@@ -33,7 +37,10 @@ describe("validateTimestamp", () => {
 
 	it("returns timestamp-expired for future timestamp beyond tolerance", () => {
 		const future = String(Math.floor(Date.now() / 1000) + 600);
-		expect(validateTimestamp(future, 300)).toEqual({ valid: false, reason: "timestamp-expired" });
+		expect(validateTimestamp(future, 300)).toEqual({
+			valid: false,
+			reason: "timestamp-expired",
+		});
 	});
 
 	it("returns null at exactly the tolerance boundary", () => {

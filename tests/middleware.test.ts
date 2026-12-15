@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
+
 import { webhookVerify } from "../src/middleware.js";
 import { github } from "../src/providers/github.js";
 import { stripe } from "../src/providers/stripe.js";
@@ -200,7 +201,10 @@ describe("webhookVerify middleware", () => {
 			webhookVerify({
 				provider: {
 					name: "test",
-					verify: async () => ({ valid: false, reason: "custom-error" as "invalid-signature" }),
+					verify: async () => ({
+						valid: false,
+						reason: "custom-error" as "invalid-signature",
+					}),
 				},
 			}),
 			(c) => c.json({ ok: true }),
@@ -244,7 +248,11 @@ describe("webhookVerify middleware", () => {
 	});
 	it("M16: maps each failure reason to its detail message", async () => {
 		const details: Record<string, string> = {};
-		for (const reason of ["missing-signature", "invalid-signature", "timestamp-expired"] as const) {
+		for (const reason of [
+			"missing-signature",
+			"invalid-signature",
+			"timestamp-expired",
+		] as const) {
 			const app = new Hono<{ Variables: WebhookVerifyVariables }>();
 			app.post(
 				"/webhook",

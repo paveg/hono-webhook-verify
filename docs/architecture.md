@@ -39,7 +39,7 @@ hono-webhook-verify/
 │   └── helpers/
 │       ├── signatures.ts     # Test signature generation utilities
 │       └── constants.ts      # Shared test constants
-├── biome.json
+├── .oxlintrc.json / .oxfmtrc.json
 ├── tsconfig.json
 ├── package.json
 └── vitest.config.ts

@@ -1,4 +1,5 @@
 import { bench, describe } from "vitest";
+
 import { fromBase64, fromHex, toBase64, toHex } from "../src/crypto.js";
 
 const shortHex = "8b5f48702995c1598c573db1e21866a9b825d4a794d169d7060a03605796360b";

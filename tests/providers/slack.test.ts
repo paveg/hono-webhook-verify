@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { slack } from "../../src/providers/slack.js";
 import { EXPIRED_OFFSET_S } from "../helpers/constants.js";
 import { generateSlackSignature } from "../helpers/signatures.js";

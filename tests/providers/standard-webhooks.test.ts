@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { signStandardWebhook, standardWebhooks } from "../../src/providers/standard-webhooks.js";
 import { EXPIRED_OFFSET_S } from "../helpers/constants.js";
 import { generateStandardWebhooksSignature } from "../helpers/signatures.js";
@@ -277,7 +278,12 @@ describe("standard-webhooks provider", () => {
 	it("rejects zero timestamp", async () => {
 		const provider = standardWebhooks({ secret: SECRET });
 		// Generate signature for timestamp 0 to isolate the ts <= 0 guard
-		const { signature } = await generateStandardWebhooksSignature(BODY, SECRET_BASE64, MSG_ID, 0);
+		const { signature } = await generateStandardWebhooksSignature(
+			BODY,
+			SECRET_BASE64,
+			MSG_ID,
+			0,
+		);
 		const result = await provider.verify({
 			rawBody: BODY,
 			headers: new Headers({
@@ -537,7 +543,12 @@ describe("signStandardWebhook", () => {
 
 	it("S11: throws on a fractional timestamp", async () => {
 		await expect(
-			signStandardWebhook({ secret: SECRET, id: MSG_ID, timestamp: 1755300000.5, body: BODY }),
+			signStandardWebhook({
+				secret: SECRET,
+				id: MSG_ID,
+				timestamp: 1755300000.5,
+				body: BODY,
+			}),
 		).rejects.toThrow("timestamp must be a positive integer number of seconds");
 	});
 
@@ -616,7 +627,12 @@ describe("signStandardWebhook", () => {
 
 	it("throws on an id containing a '.'", async () => {
 		await expect(
-			signStandardWebhook({ secret: SECRET, id: "a.b", timestamp: FIXED_TIMESTAMP, body: BODY }),
+			signStandardWebhook({
+				secret: SECRET,
+				id: "a.b",
+				timestamp: FIXED_TIMESTAMP,
+				body: BODY,
+			}),
 		).rejects.toThrow("id must be non-empty printable ASCII without whitespace or '.'");
 	});
 
@@ -639,7 +655,12 @@ describe("signStandardWebhook", () => {
 
 	it("throws when secrets is an empty array", async () => {
 		await expect(
-			signStandardWebhook({ secrets: [], id: MSG_ID, timestamp: FIXED_TIMESTAMP, body: BODY }),
+			signStandardWebhook({
+				secrets: [],
+				id: MSG_ID,
+				timestamp: FIXED_TIMESTAMP,
+				body: BODY,
+			}),
 		).rejects.toThrow("signStandardWebhook requires `secret` or a non-empty `secrets`");
 	});
 
@@ -650,6 +671,8 @@ describe("signStandardWebhook", () => {
 			timestamp: 1755300000,
 			body: '{"event":"ping","n":1}',
 		});
-		expect(headers["webhook-signature"]).toBe("v1,AKA3rHe5r1ZckfgaJAOjjWQ2J999Qbaqxu4Ekf24A+c=");
+		expect(headers["webhook-signature"]).toBe(
+			"v1,AKA3rHe5r1ZckfgaJAOjjWQ2J999Qbaqxu4Ekf24A+c=",
+		);
 	});
 });

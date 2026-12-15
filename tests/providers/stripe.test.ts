@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { stripe } from "../../src/providers/stripe.js";
 import { EXPIRED_OFFSET_S } from "../helpers/constants.js";
 import { generateStripeSignature } from "../helpers/signatures.js";
