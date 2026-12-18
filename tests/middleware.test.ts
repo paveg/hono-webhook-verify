@@ -297,4 +297,222 @@ describe("webhookVerify middleware", () => {
 		expect(res.status).toBe(200);
 		expect(await res.text()).toBe("late");
 	});
+
+	it("M19: rejects a declared Content-Length over the limit with 413 before reading the body", async () => {
+		const app = new Hono<{ Variables: WebhookVerifyVariables }>();
+		app.post(
+			"/webhook",
+			webhookVerify({ provider: github({ secret: GITHUB_SECRET }), maxRequestBodySize: 16 }),
+			(c) => c.json({ ok: true }),
+		);
+		// Reading this body fails, so a 413 means it was never read.
+		const unreadable = new ReadableStream<Uint8Array>(
+			{
+				pull() {
+					throw new Error("body was read");
+				},
+			},
+			{ highWaterMark: 0 },
+		);
+		const init: RequestInit & { duplex: "half" } = {
+			method: "POST",
+			body: unreadable,
+			headers: { "Content-Length": "1000", "X-Hub-Signature-256": "sha256=deadbeef" },
+			duplex: "half",
+		};
+		const res = await app.fetch(new Request("http://localhost/webhook", init));
+		expect(res.status).toBe(413);
+	});
+
+	it("M20: rejects an oversized chunked body with no Content-Length with 413", async () => {
+		const app = new Hono<{ Variables: WebhookVerifyVariables }>();
+		app.post(
+			"/webhook",
+			webhookVerify({ provider: github({ secret: GITHUB_SECRET }), maxRequestBodySize: 16 }),
+			(c) => c.json({ ok: true }),
+		);
+		const stream = new ReadableStream<Uint8Array>({
+			start(controller) {
+				controller.enqueue(new TextEncoder().encode("x".repeat(64)));
+				controller.close();
+			},
+		});
+		const init: RequestInit & { duplex: "half" } = {
+			method: "POST",
+			body: stream,
+			headers: { "X-Hub-Signature-256": "sha256=deadbeef" },
+			duplex: "half",
+		};
+		const res = await app.fetch(new Request("http://localhost/webhook", init));
+		expect(res.status).toBe(413);
+	});
+
+	it("M21: a body within the limit is still verified and passed through", async () => {
+		const app = new Hono<{ Variables: WebhookVerifyVariables }>();
+		app.post(
+			"/webhook",
+			webhookVerify({
+				provider: github({ secret: GITHUB_SECRET }),
+				maxRequestBodySize: 1024,
+			}),
+			(c) => c.json({ ok: true }),
+		);
+		const signature = await generateGitHubSignature(BODY, GITHUB_SECRET);
+		const res = await app.request("/webhook", {
+			method: "POST",
+			body: BODY,
+			headers: { "X-Hub-Signature-256": signature },
+		});
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ ok: true });
+	});
+
+	it("M22: maxRequestBodySize Infinity disables the limit", async () => {
+		const app = new Hono<{ Variables: WebhookVerifyVariables }>();
+		app.post(
+			"/webhook",
+			webhookVerify({
+				provider: github({ secret: GITHUB_SECRET }),
+				maxRequestBodySize: Number.POSITIVE_INFINITY,
+			}),
+			(c) => c.json({ ok: true }),
+		);
+		const body = "y".repeat(5000);
+		const signature = await generateGitHubSignature(body, GITHUB_SECRET);
+		const res = await app.request("/webhook", {
+			method: "POST",
+			body,
+			headers: { "X-Hub-Signature-256": signature },
+		});
+		expect(res.status).toBe(200);
+	});
+
+	function streamRequest(stream: ReadableStream<Uint8Array>, signature: string): Request {
+		const init: RequestInit & { duplex: "half" } = {
+			method: "POST",
+			body: stream,
+			headers: { "X-Hub-Signature-256": signature },
+			duplex: "half",
+		};
+		return new Request("http://localhost/webhook", init);
+	}
+
+	function chunkedRequest(chunks: Uint8Array[], signature: string): Request {
+		const stream = new ReadableStream<Uint8Array>({
+			start(controller) {
+				for (const chunk of chunks) controller.enqueue(chunk);
+				controller.close();
+			},
+		});
+		return streamRequest(stream, signature);
+	}
+
+	it("M23: handlers after the middleware can still read the body", async () => {
+		const app = createGitHubApp(async (c) => {
+			const json = await c.req.json();
+			const text = await c.req.text();
+			const bytes = await c.req.arrayBuffer();
+			return c.json({ json, text, size: bytes.byteLength });
+		});
+		const res = await githubRequest(app);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({
+			json: JSON.parse(BODY),
+			text: BODY,
+			size: BODY.length,
+		});
+	});
+
+	it("M24: reads a body an earlier middleware already read, and still applies the limit", async () => {
+		const build = (maxRequestBodySize?: number) => {
+			const app = new Hono<{ Variables: WebhookVerifyVariables }>();
+			app.use(async (c, next) => {
+				await c.req.json();
+				await next();
+			});
+			app.post(
+				"/webhook",
+				webhookVerify({ provider: github({ secret: GITHUB_SECRET }), maxRequestBodySize }),
+				(c) => c.text(c.get("webhookRawBody")),
+			);
+			return app;
+		};
+		const ok = await githubRequest(build());
+		expect(ok.status).toBe(200);
+		expect(await ok.text()).toBe(BODY);
+		expect((await githubRequest(build(4))).status).toBe(413);
+	});
+
+	it("M25: reassembles a body sent in many chunks, including split multibyte characters", async () => {
+		const body = JSON.stringify({ text: "日本語".repeat(50) });
+		const bytes = new TextEncoder().encode(body);
+		const chunks = Array.from({ length: bytes.length }, (_, i) => bytes.subarray(i, i + 1));
+		const signature = await generateGitHubSignature(body, GITHUB_SECRET);
+		const res = await createGitHubApp((c) => c.text(c.get("webhookRawBody"))).fetch(
+			chunkedRequest(chunks, signature),
+		);
+		expect(res.status).toBe(200);
+		expect(await res.text()).toBe(body);
+	});
+
+	it("M26: accepts a body of exactly the limit and rejects one byte more", async () => {
+		const build = () => {
+			const app = new Hono<{ Variables: WebhookVerifyVariables }>();
+			app.post(
+				"/webhook",
+				webhookVerify({
+					provider: github({ secret: GITHUB_SECRET }),
+					maxRequestBodySize: 16,
+				}),
+				(c) => c.json({ ok: true }),
+			);
+			return app;
+		};
+		const exact = "x".repeat(16);
+		const exactSig = await generateGitHubSignature(exact, GITHUB_SECRET);
+		const encoder = new TextEncoder();
+		expect(
+			(await build().fetch(chunkedRequest([encoder.encode(exact)], exactSig))).status,
+		).toBe(200);
+		expect(
+			(await build().fetch(chunkedRequest([encoder.encode(`${exact}x`)], exactSig))).status,
+		).toBe(413);
+	});
+
+	it("M27: still returns 413 when cancelling the stream fails", async () => {
+		const app = new Hono<{ Variables: WebhookVerifyVariables }>();
+		app.post(
+			"/webhook",
+			webhookVerify({ provider: github({ secret: GITHUB_SECRET }), maxRequestBodySize: 4 }),
+			(c) => c.json({ ok: true }),
+		);
+		// Left open so that cancel reaches the source.
+		const stream = new ReadableStream<Uint8Array>({
+			start(controller) {
+				controller.enqueue(new TextEncoder().encode("x".repeat(8)));
+			},
+			cancel() {
+				throw new Error("cancel failed");
+			},
+		});
+		const res = await app.fetch(streamRequest(stream, "sha256=deadbeef"));
+		expect(res.status).toBe(413);
+	});
+
+	it("M28: a request with no body is verified as an empty body", async () => {
+		const res = await createGitHubApp().request("/webhook", {
+			method: "POST",
+			headers: { "X-Hub-Signature-256": await generateGitHubSignature("", GITHUB_SECRET) },
+		});
+		expect(res.status).toBe(200);
+	});
+
+	it("M29: throws on a maxRequestBodySize that is not a non-negative number", () => {
+		const provider = github({ secret: GITHUB_SECRET });
+		for (const maxRequestBodySize of [Number.NaN, -1, Number.NEGATIVE_INFINITY, "16"]) {
+			expect(() =>
+				webhookVerify({ provider, maxRequestBodySize: maxRequestBodySize as number }),
+			).toThrow("maxRequestBodySize must be a non-negative number or Infinity");
+		}
+	});
 });

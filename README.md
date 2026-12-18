@@ -167,6 +167,7 @@ the delivery ID header, which matters if a signed request leaks; the
 | `invalid-signature` | 401 | The signature does not match |
 | `timestamp-expired` | 401 | The signed timestamp is outside `tolerance` |
 | `body-read-failed` | 400 | The request body could not be read |
+| `payload-too-large` | 413 | The request body is over `maxRequestBodySize` |
 
 Pass `onError` to log failures or send your own response:
 
@@ -185,6 +186,25 @@ webhookVerify({
 
 When [hono-problem-details](https://github.com/paveg/hono-problem-details) is installed, it builds
 the default responses. Nothing to configure.
+
+## Body size limit
+
+The middleware reads the whole request body before it checks the signature, so it caps how large
+that body may be. The default is 4 MiB, which is well above any real webhook. A request over the
+limit is rejected with `413` before the body is fully buffered: a declared `Content-Length` over
+the limit is refused up front, and a chunked body with no `Content-Length` is metered as it
+streams in and cut off once it passes the limit. Set your own limit with `maxRequestBodySize`
+(bytes), or pass `Infinity` to turn the check off.
+
+```ts
+import { webhookVerify } from "hono-webhook-verify";
+import { stripe } from "hono-webhook-verify/providers/stripe";
+
+webhookVerify({
+	provider: stripe({ secret: process.env.STRIPE_WEBHOOK_SECRET }),
+	maxRequestBodySize: 1024 * 1024, // 1 MiB
+});
+```
 
 ## Running on Workers, Deno and Bun
 

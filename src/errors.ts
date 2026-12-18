@@ -37,3 +37,12 @@ export function bodyReadFailed(detail: string): WebhookVerifyError {
 		detail,
 	};
 }
+
+export function payloadTooLarge(detail: string): WebhookVerifyError {
+	return {
+		type: `${BASE_URL}/payload-too-large`,
+		title: "Request body too large",
+		status: 413,
+		detail,
+	};
+}

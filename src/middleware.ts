@@ -1,7 +1,15 @@
+import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 
 import { getHonoProblemDetails } from "./compat.js";
-import { bodyReadFailed, invalidSignature, missingSignature, timestampExpired } from "./errors.js";
+import { DEFAULT_MAX_REQUEST_BODY_SIZE } from "./constants.js";
+import {
+	bodyReadFailed,
+	invalidSignature,
+	missingSignature,
+	payloadTooLarge,
+	timestampExpired,
+} from "./errors.js";
 import type { VerifyFailureReason } from "./providers/types.js";
 import type { WebhookVerifyError, WebhookVerifyOptions, WebhookVerifyVariables } from "./types.js";
 
@@ -23,15 +31,82 @@ async function errorResponse(error: WebhookVerifyError): Promise<Response> {
 	});
 }
 
+/** Thrown by readBodyWithinLimit when the body is larger than the limit. */
+class PayloadTooLargeError extends Error {}
+
+/**
+ * Read the request body as text, but never buffer more than `limit` bytes.
+ * A declared Content-Length over the limit is rejected before any byte is
+ * read. Otherwise the body stream is metered chunk by chunk and the read is
+ * cut off (and the stream cancelled) the moment the running total passes the
+ * limit, so a chunked body with no Content-Length cannot grow without bound.
+ * The bytes go into Hono's body cache, so later `c.req.json()` and the like
+ * still work, and a body an earlier middleware cached is read from there.
+ */
+async function readBodyWithinLimit(c: Context, limit: number): Promise<string> {
+	if (limit === Number.POSITIVE_INFINITY) {
+		return await c.req.text();
+	}
+
+	if (Object.keys(c.req.bodyCache).length > 0) {
+		const cached = await c.req.arrayBuffer();
+		if (cached.byteLength > limit) throw new PayloadTooLargeError();
+		return new TextDecoder().decode(cached);
+	}
+
+	const declared = Number(c.req.header("content-length"));
+	if (declared > limit) throw new PayloadTooLargeError();
+
+	// Copy chunks into one buffer that doubles as it fills: holding each chunk
+	// would cost ~200 bytes of overhead per 1-byte chunk.
+	let buffer = new Uint8Array(0);
+	let total = 0;
+	const body = c.req.raw.body;
+	if (body) {
+		const reader = body.getReader();
+		for (;;) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			const end = total + value.byteLength;
+			if (end > limit) {
+				// Not awaited: a stream whose cancel never settles must not hang the request.
+				reader.cancel().catch(() => {});
+				throw new PayloadTooLargeError();
+			}
+			if (end > buffer.byteLength) {
+				const grown = new Uint8Array(Math.min(limit, Math.max(end, buffer.byteLength * 2)));
+				grown.set(buffer.subarray(0, total));
+				buffer = grown;
+			}
+			buffer.set(value, total);
+			total = end;
+		}
+	}
+
+	const bytes = buffer.slice(0, total).buffer;
+	// Hono types bodyCache as Partial<Body> but stores the promises the Body methods return.
+	(c.req.bodyCache as Record<string, Promise<ArrayBuffer>>).arrayBuffer = Promise.resolve(bytes);
+	return new TextDecoder().decode(bytes);
+}
+
 export function webhookVerify(options: WebhookVerifyOptions) {
 	const { provider, onError } = options;
+	const maxRequestBodySize = options.maxRequestBodySize ?? DEFAULT_MAX_REQUEST_BODY_SIZE;
+	if (typeof maxRequestBodySize !== "number" || !(maxRequestBodySize >= 0)) {
+		throw new Error(
+			"webhookVerify: maxRequestBodySize must be a non-negative number or Infinity",
+		);
+	}
 
 	return createMiddleware<{ Variables: WebhookVerifyVariables }>(async (c, next) => {
 		let rawBody: string;
 		try {
-			rawBody = await c.req.text();
-		} catch {
-			const error = bodyReadFailed("Could not read the request body");
+			rawBody = await readBodyWithinLimit(c, maxRequestBodySize);
+		} catch (err) {
+			const error =
+				err instanceof PayloadTooLargeError
+					? payloadTooLarge(`Request body exceeds the ${maxRequestBodySize}-byte limit`)
+					: bodyReadFailed("Could not read the request body");
 			if (onError) return onError(error, c);
 			return await errorResponse(error);
 		}

@@ -4,6 +4,7 @@ import {
 	bodyReadFailed,
 	invalidSignature,
 	missingSignature,
+	payloadTooLarge,
 	timestampExpired,
 } from "../src/errors.js";
 
@@ -30,6 +31,16 @@ describe("error constructors", () => {
 			title: "Failed to read request body",
 			status: 400,
 			detail: "Could not read the request body",
+		});
+	});
+
+	it("payloadTooLarge returns a 413 problem detail", () => {
+		const error = payloadTooLarge("too big");
+		expect(error).toEqual({
+			type: "https://hono-webhook-verify.dev/errors/payload-too-large",
+			title: "Request body too large",
+			status: 413,
+			detail: "too big",
 		});
 	});
 
