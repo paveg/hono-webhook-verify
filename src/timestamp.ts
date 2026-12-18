@@ -15,3 +15,10 @@ export function validateTimestamp(timestamp: string, tolerance: number): VerifyR
 	}
 	return null;
 }
+
+/** Throw unless `tolerance` is a non-negative number (Infinity turns the check off). */
+export function assertTolerance(provider: string, tolerance: number): void {
+	if (typeof tolerance !== "number" || !(tolerance >= 0)) {
+		throw new Error(`${provider}: tolerance must be a non-negative number`);
+	}
+}

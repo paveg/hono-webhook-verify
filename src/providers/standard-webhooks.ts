@@ -1,6 +1,6 @@
 import { DEFAULT_TOLERANCE_S } from "../constants.js";
 import { fromBase64, hmac, timingSafeEqual, toBase64 } from "../crypto.js";
-import { validateTimestamp } from "../timestamp.js";
+import { assertTolerance, validateTimestamp } from "../timestamp.js";
 import type { WebhookProvider } from "./types.js";
 
 export interface StandardWebhooksOptions {
@@ -113,6 +113,7 @@ export async function signStandardWebhook(
 
 export function standardWebhooks(options: StandardWebhooksOptions): WebhookProvider {
 	const { tolerance = DEFAULT_TOLERANCE_S } = options;
+	assertTolerance("standard-webhooks", tolerance);
 	const keyBytes = decodeSecret(options.secret);
 
 	return {

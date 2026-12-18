@@ -31,6 +31,10 @@ async function errorResponse(error: WebhookVerifyError): Promise<Response> {
 	});
 }
 
+// Signatures are checked over this text, re-encoded as UTF-8. Keeping a BOM and refusing
+// invalid bytes (a TypeError, so a 400) makes that re-encoding equal the bytes received.
+const strictDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
 /** Thrown by readBodyWithinLimit when the body is larger than the limit. */
 class PayloadTooLargeError extends Error {}
 
@@ -44,14 +48,10 @@ class PayloadTooLargeError extends Error {}
  * still work, and a body an earlier middleware cached is read from there.
  */
 async function readBodyWithinLimit(c: Context, limit: number): Promise<string> {
-	if (limit === Number.POSITIVE_INFINITY) {
-		return await c.req.text();
-	}
-
 	if (Object.keys(c.req.bodyCache).length > 0) {
 		const cached = await c.req.arrayBuffer();
 		if (cached.byteLength > limit) throw new PayloadTooLargeError();
-		return new TextDecoder().decode(cached);
+		return strictDecoder.decode(cached);
 	}
 
 	const declared = Number(c.req.header("content-length"));
@@ -86,7 +86,7 @@ async function readBodyWithinLimit(c: Context, limit: number): Promise<string> {
 	const bytes = buffer.slice(0, total).buffer;
 	// Hono types bodyCache as Partial<Body> but stores the promises the Body methods return.
 	(c.req.bodyCache as Record<string, Promise<ArrayBuffer>>).arrayBuffer = Promise.resolve(bytes);
-	return new TextDecoder().decode(bytes);
+	return strictDecoder.decode(bytes);
 }
 
 export function webhookVerify(options: WebhookVerifyOptions) {

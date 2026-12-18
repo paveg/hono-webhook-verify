@@ -205,4 +205,15 @@ describe("stripe provider", () => {
 		});
 		expect(result).toEqual({ valid: true });
 	});
+
+	it("S1: header keys named like Object.prototype members do not throw", async () => {
+		const provider = stripe({ secret: SECRET });
+		for (const key of ["__proto__", "constructor", "toString", "hasOwnProperty"]) {
+			const result = await provider.verify({
+				rawBody: "{}",
+				headers: new Headers({ "Stripe-Signature": `${key}=x` }),
+			});
+			expect(result).toEqual({ valid: false, reason: "missing-signature" });
+		}
+	});
 });

@@ -128,4 +128,24 @@ describe("twilio provider", () => {
 		});
 		expect(result).toEqual({ valid: false, reason: "invalid-signature" });
 	});
+
+	it("TW3: accepts up to 1000 parameters and refuses more before hashing", async () => {
+		const provider = twilio({ authToken: AUTH_TOKEN });
+		const params = (count: number) =>
+			Object.fromEntries(Array.from({ length: count }, (_, i) => [`p${i}`, "v"]));
+		const verify = async (count: number) =>
+			provider.verify({
+				rawBody: toUrlEncoded(params(count)),
+				headers: new Headers({
+					"X-Twilio-Signature": await generateTwilioSignature(
+						URL,
+						params(count),
+						AUTH_TOKEN,
+					),
+				}),
+				url: URL,
+			});
+		expect(await verify(1000)).toEqual({ valid: true });
+		expect(await verify(1001)).toEqual({ valid: false, reason: "invalid-signature" });
+	});
 });

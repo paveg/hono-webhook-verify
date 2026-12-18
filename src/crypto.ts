@@ -70,31 +70,36 @@ export function fromBase64(b64: string): ArrayBuffer | null {
 	}
 }
 
+function bytesOf(value: ArrayBuffer | ArrayBufferView): Uint8Array {
+	if (value instanceof ArrayBuffer) return new Uint8Array(value);
+	if (ArrayBuffer.isView(value)) {
+		return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+	}
+	throw new TypeError("timingSafeEqual: arguments must be ArrayBuffers or ArrayBuffer views");
+}
+
 /**
- * Constant-time comparison of two HMAC ArrayBuffers.
+ * Constant-time comparison of two byte sequences, such as HMAC outputs.
  *
- * Delegates to the runtime's native implementation so that the comparison
- * is not subject to JIT optimisation or branch prediction that could leak
- * timing information. Both buffers must be the same byte length (as is
- * always the case when comparing two outputs of the same HMAC algorithm).
+ * Uses the runtime's native implementation where there is one (Cloudflare
+ * Workers); elsewhere an XOR accumulator with no early exit. Throws a TypeError
+ * on anything that is not bytes, such as a hex or base64 string.
  */
-export function timingSafeEqual(a: ArrayBuffer, b: ArrayBuffer): boolean {
-	if (a.byteLength !== b.byteLength) {
+export function timingSafeEqual(
+	a: ArrayBuffer | ArrayBufferView,
+	b: ArrayBuffer | ArrayBufferView,
+): boolean {
+	const viewA = bytesOf(a);
+	const viewB = bytesOf(b);
+	if (viewA.byteLength !== viewB.byteLength) {
 		return false;
 	}
-	// crypto.subtle.timingSafeEqual is available in Node.js ≥ 19, Deno, and
-	// Cloudflare Workers. Use it when present; fall back to a pure-JS XOR
-	// accumulator only as a last resort.
 	const subtle = crypto.subtle as typeof crypto.subtle & {
-		timingSafeEqual?: (a: ArrayBuffer, b: ArrayBuffer) => boolean;
+		timingSafeEqual?: (a: ArrayBufferView, b: ArrayBufferView) => boolean;
 	};
 	if (typeof subtle.timingSafeEqual === "function") {
-		return subtle.timingSafeEqual(a, b);
+		return subtle.timingSafeEqual(viewA, viewB);
 	}
-	// Pure-JS fallback: accumulate XOR differences without early exit.
-	// This is best-effort; the native path above is strongly preferred.
-	const viewA = new Uint8Array(a);
-	const viewB = new Uint8Array(b);
 	let diff = 0;
 	for (const [i, byte] of viewA.entries()) {
 		diff |= byte ^ viewB[i];

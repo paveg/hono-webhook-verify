@@ -515,4 +515,60 @@ describe("webhookVerify middleware", () => {
 			).toThrow("maxRequestBodySize must be a non-negative number or Infinity");
 		}
 	});
+
+	it("M30: verifies the bytes received, keeping a leading BOM", async () => {
+		const app = createGitHubApp((c) => c.json({ body: c.get("webhookRawBody") }));
+		const signed = async (signedBody: string, sentBody: string) =>
+			app.request("/webhook", {
+				method: "POST",
+				headers: {
+					"X-Hub-Signature-256": await generateGitHubSignature(signedBody, GITHUB_SECRET),
+				},
+				body: sentBody,
+			});
+		const withBom = await signed(`\uFEFF${BODY}`, `\uFEFF${BODY}`);
+		expect(withBom.status).toBe(200);
+		expect((await withBom.json()).body).toBe(`\uFEFF${BODY}`);
+		expect((await signed(BODY, `\uFEFF${BODY}`)).status).toBe(401);
+	});
+
+	it("M31: rejects a body that is not valid UTF-8", async () => {
+		for (const maxRequestBodySize of [undefined, Number.POSITIVE_INFINITY]) {
+			const app = new Hono();
+			app.post(
+				"/webhook",
+				webhookVerify({ provider: github({ secret: GITHUB_SECRET }), maxRequestBodySize }),
+				(c) => c.json({ ok: true }),
+			);
+			const res = await app.request("/webhook", {
+				method: "POST",
+				headers: { "X-Hub-Signature-256": "sha256=00" },
+				body: new Uint8Array([0x7b, 0xff, 0x7d]),
+			});
+			expect(res.status).toBe(400);
+			expect((await res.json()).type).toMatch(/body-read-failed$/);
+		}
+	});
+
+	it("M32: a body an earlier middleware cached may be exactly the limit", async () => {
+		const app = new Hono();
+		app.use(async (c, next) => {
+			await c.req.text();
+			await next();
+		});
+		app.post(
+			"/webhook",
+			webhookVerify({
+				provider: github({ secret: GITHUB_SECRET }),
+				maxRequestBodySize: new TextEncoder().encode(BODY).byteLength,
+			}),
+			(c) => c.json({ ok: true }),
+		);
+		const res = await app.request("/webhook", {
+			method: "POST",
+			headers: { "X-Hub-Signature-256": await generateGitHubSignature(BODY, GITHUB_SECRET) },
+			body: BODY,
+		});
+		expect(res.status).toBe(200);
+	});
 });

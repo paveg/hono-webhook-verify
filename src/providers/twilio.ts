@@ -5,6 +5,19 @@ export interface TwilioOptions {
 	authToken: string;
 }
 
+// Twilio requests carry a few dozen parameters. Parsing and sorting is done before the
+// signature can be checked, so an unsigned body with ~700k keys would cost about a second.
+const MAX_PARAMS = 1000;
+
+/** True when `body` has more than `max` "&"-separated parameters; stops counting there. */
+function hasMoreParamsThan(body: string, max: number): boolean {
+	let count = 1;
+	for (let i = body.indexOf("&"); i !== -1; i = body.indexOf("&", i + 1)) {
+		if (++count > max) return true;
+	}
+	return false;
+}
+
 export function twilio(options: TwilioOptions): WebhookProvider {
 	const { authToken } = options;
 
@@ -21,6 +34,10 @@ export function twilio(options: TwilioOptions): WebhookProvider {
 			}
 
 			if (!url) {
+				return { valid: false, reason: "invalid-signature" };
+			}
+
+			if (hasMoreParamsThan(rawBody, MAX_PARAMS)) {
 				return { valid: false, reason: "invalid-signature" };
 			}
 

@@ -1,5 +1,5 @@
 import { fromHex } from "../crypto.js";
-import { validateTimestamp } from "../timestamp.js";
+import { assertTolerance, validateTimestamp } from "../timestamp.js";
 import type { WebhookProvider } from "./types.js";
 
 export interface DiscordOptions {
@@ -12,6 +12,7 @@ const encoder = new TextEncoder();
 
 export function discord(options: DiscordOptions): WebhookProvider {
 	const { publicKey, tolerance } = options;
+	if (tolerance != null) assertTolerance("discord", tolerance);
 
 	const rawKey = fromHex(publicKey);
 	if (!rawKey) {

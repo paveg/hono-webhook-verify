@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { discord } from "../src/providers/discord.js";
+import { slack } from "../src/providers/slack.js";
+import { standardWebhooks } from "../src/providers/standard-webhooks.js";
+import { stripe } from "../src/providers/stripe.js";
 import { validateTimestamp } from "../src/timestamp.js";
 
 describe("validateTimestamp", () => {
@@ -47,4 +51,26 @@ describe("validateTimestamp", () => {
 		const boundary = String(Math.floor(Date.now() / 1000) - 300);
 		expect(validateTimestamp(boundary, 300)).toBeNull();
 	});
+});
+
+describe("tolerance option", () => {
+	const factories: [string, (tolerance: number) => unknown][] = [
+		["stripe", (tolerance) => stripe({ secret: "s", tolerance })],
+		["slack", (tolerance) => slack({ signingSecret: "s", tolerance })],
+		["standard-webhooks", (tolerance) => standardWebhooks({ secret: "whsec_AAAA", tolerance })],
+		["discord", (tolerance) => discord({ publicKey: "00".repeat(32), tolerance })],
+	];
+
+	it.each(factories)(
+		"TS1: %s throws on a tolerance that is not a non-negative number",
+		(name, make) => {
+			for (const tolerance of [Number.NaN, -1, Number.NEGATIVE_INFINITY, "300"]) {
+				expect(() => make(tolerance as number)).toThrow(
+					`${name}: tolerance must be a non-negative number`,
+				);
+			}
+			expect(() => make(0)).not.toThrow();
+			expect(() => make(Number.POSITIVE_INFINITY)).not.toThrow();
+		},
+	);
 });

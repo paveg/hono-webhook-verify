@@ -135,33 +135,19 @@ async function hmac(algorithm: 'SHA-256' | 'SHA-1', secret: string, data: string
 
 Signature comparison must be done in **constant time**. Regular `===` is vulnerable to side-channel attacks.
 
-Delegates to the runtime's native `crypto.subtle.timingSafeEqual` (Node.js >= 19, Deno,
-Cloudflare Workers). Falls back to a pure-JS XOR accumulator only as a last resort.
-
-```ts
-function timingSafeEqual(a: ArrayBuffer, b: ArrayBuffer): boolean {
-  if (a.byteLength !== b.byteLength) return false
-  // Use native implementation when available
-  if (typeof crypto.subtle.timingSafeEqual === 'function') {
-    return crypto.subtle.timingSafeEqual(a, b)
-  }
-  // XOR fallback
-  const viewA = new Uint8Array(a)
-  const viewB = new Uint8Array(b)
-  let diff = 0
-  for (let i = 0; i < viewA.length; i++) {
-    diff |= viewA[i] ^ viewB[i]
-  }
-  return diff === 0
-}
-```
+Uses the runtime's native `crypto.subtle.timingSafeEqual` where there is one (Cloudflare
+Workers), otherwise an XOR accumulator with no early exit. Both arguments must be an
+`ArrayBuffer` or an `ArrayBuffer` view; anything else, such as a hex or base64 string, throws a
+`TypeError`.
 
 ### Raw Body Retrieval
 
 The biggest pitfall in webhook signature verification:
 if a framework parses the body, the signature won't match.
 
-In Hono, `c.req.text()` retrieves the raw body, so this is not a problem.
+The middleware reads the body bytes itself and decodes them as strict UTF-8, keeping a BOM, so
+the text it verifies re-encodes to exactly the bytes received. A body that is not valid UTF-8 gets
+400 `body-read-failed`.
 In Express, `express.raw()` was required — Hono's approach is a natural fit and a differentiation point.
 
 However, **`c.req.text()` can only be called once**.

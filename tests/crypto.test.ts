@@ -177,6 +177,26 @@ describe("timingSafeEqual", () => {
 		expect(timingSafeEqual(a, b)).toBe(false);
 	});
 
+	it("C1: throws on values that are not bytes instead of comparing them as empty", () => {
+		const call = (a: unknown, b: unknown) =>
+			timingSafeEqual(a as ArrayBuffer, b as ArrayBuffer);
+		expect(() => call("a", "b")).toThrow(
+			new TypeError("timingSafeEqual: arguments must be ArrayBuffers or ArrayBuffer views"),
+		);
+		expect(() => call("deadbeef", new ArrayBuffer(0))).toThrow(TypeError);
+		expect(() => call(new ArrayBuffer(0), undefined)).toThrow(TypeError);
+	});
+
+	it("C2: compares the bytes a view covers", () => {
+		const a = new DataView(new Uint8Array([1, 2]).buffer);
+		const b = new DataView(new Uint8Array([1, 3]).buffer);
+		expect(timingSafeEqual(a, b)).toBe(false);
+		expect(timingSafeEqual(a, new Uint8Array([1, 2]))).toBe(true);
+		const offset = new Uint8Array([9, 1, 2]).subarray(1);
+		expect(timingSafeEqual(offset, new Uint8Array([1, 2]).buffer)).toBe(true);
+		expect(timingSafeEqual(offset, new Uint8Array([9, 1]).buffer)).toBe(false);
+	});
+
 	it("returns true for empty buffers", () => {
 		expect(timingSafeEqual(new ArrayBuffer(0), new ArrayBuffer(0))).toBe(true);
 	});
@@ -206,7 +226,7 @@ describe("timingSafeEqual", () => {
 			const a = new Uint8Array([1, 2]).buffer;
 			const b = new Uint8Array([1, 2]).buffer;
 			expect(timingSafeEqual(a, b)).toBe(true);
-			expect(mockTimingSafeEqual).toHaveBeenCalledWith(a, b);
+			expect(mockTimingSafeEqual).toHaveBeenCalledWith(new Uint8Array(a), new Uint8Array(b));
 		} finally {
 			Object.defineProperty(crypto, "subtle", {
 				value: originalSubtle,

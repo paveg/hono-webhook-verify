@@ -71,7 +71,8 @@ app.post("/webhooks/my-service", webhookVerify({ provider: myService({ secret: "
 );
 ```
 
-Compare decoded bytes with `timingSafeEqual`, never strings with `===`.
+Compare decoded bytes with `timingSafeEqual`, never strings with `===`. It throws on strings, so
+pass the decoded `ArrayBuffer`, not the hex or base64 text.
 
 ## Signing Standard Webhooks
 

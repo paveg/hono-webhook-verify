@@ -1,6 +1,6 @@
 import { DEFAULT_TOLERANCE_S } from "../constants.js";
 import { fromHex, hmac, timingSafeEqual } from "../crypto.js";
-import { validateTimestamp } from "../timestamp.js";
+import { assertTolerance, validateTimestamp } from "../timestamp.js";
 import { stringField } from "./id.js";
 import type { WebhookProvider } from "./types.js";
 
@@ -12,6 +12,7 @@ export interface StripeOptions {
 
 export function stripe(options: StripeOptions): WebhookProvider {
 	const { secret, tolerance = DEFAULT_TOLERANCE_S } = options;
+	assertTolerance("stripe", tolerance);
 
 	if (!secret) {
 		throw new Error("stripe: secret must not be empty");
@@ -25,18 +26,18 @@ export function stripe(options: StripeOptions): WebhookProvider {
 				return { valid: false, reason: "missing-signature" };
 			}
 
-			const pairs: Record<string, string[]> = {};
+			// A Map, not an object: keys such as "__proto__" come from the request.
+			const pairs = new Map<string, string[]>();
 			for (const part of header.split(",")) {
 				const idx = part.indexOf("=");
 				if (idx === -1) continue;
 				const key = part.slice(0, idx).trim();
 				const value = part.slice(idx + 1).trim();
-				if (!pairs[key]) pairs[key] = [];
-				pairs[key].push(value);
+				pairs.set(key, [...(pairs.get(key) ?? []), value]);
 			}
 
-			const timestamp = pairs.t?.[0];
-			const signatures = pairs.v1 ?? [];
+			const timestamp = pairs.get("t")?.[0];
+			const signatures = pairs.get("v1") ?? [];
 
 			if (!timestamp || signatures.length === 0) {
 				return { valid: false, reason: "missing-signature" };

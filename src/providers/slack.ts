@@ -1,6 +1,6 @@
 import { DEFAULT_TOLERANCE_S } from "../constants.js";
 import { fromHex, hmac, timingSafeEqual } from "../crypto.js";
-import { validateTimestamp } from "../timestamp.js";
+import { assertTolerance, validateTimestamp } from "../timestamp.js";
 import { stringField } from "./id.js";
 import type { WebhookProvider } from "./types.js";
 
@@ -12,6 +12,7 @@ export interface SlackOptions {
 
 export function slack(options: SlackOptions): WebhookProvider {
 	const { signingSecret, tolerance = DEFAULT_TOLERANCE_S } = options;
+	assertTolerance("slack", tolerance);
 
 	if (!signingSecret) {
 		throw new Error("slack: signingSecret must not be empty");

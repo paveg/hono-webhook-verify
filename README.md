@@ -95,7 +95,8 @@ check sees a different body.
 | Discord | `discord` | `publicKey` (hex) | `X-Signature-Ed25519`, Ed25519 |
 | Standard Webhooks | `standard-webhooks` → `standardWebhooks` | `secret` or `secrets`, `tolerance?` | `webhook-signature`, HMAC-SHA256 (svix-compatible) |
 
-`tolerance` is the allowed clock difference in seconds (default 300). Every factory checks its
+`tolerance` is the allowed clock difference in seconds (default 300); a value that is not a
+non-negative number throws. Every factory checks its
 secret when it is created and throws on an empty one, so a missing environment variable fails at
 startup instead of on the first delivery.
 
