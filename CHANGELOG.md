@@ -1,5 +1,11 @@
 # hono-webhook-verify
 
+## 0.6.4
+
+### Patch Changes
+
+- [`153e184`](https://github.com/paveg/hono-webhook-verify/commit/153e184668aaac5d12b9afaad8d06263928d99f7) Thanks [@salemalem](https://github.com/salemalem)! - Cap the webhook request body size. The middleware reads the whole body before it verifies the signature, so an unauthenticated request with a large or endless body could drive the server out of memory. It now rejects a body over `maxRequestBodySize` (default 4 MiB) with 413: a declared `Content-Length` over the limit is refused before any byte is read, and a chunked body with no `Content-Length` is metered as it streams in. Pass `Infinity` to disable.
+
 ## 0.6.3
 
 ### Patch Changes
