@@ -136,6 +136,9 @@ All four must pass before submitting your PR.
 
 ## Pull Requests
 
+Before you propose an option, an export or a dependency, read the
+[principles](docs/principles.md).
+
 1. Fork the repository
 2. Create a feature branch from `main`
 3. Follow the TDD workflow: tests first, then implementation
