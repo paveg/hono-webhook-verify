@@ -1,5 +1,11 @@
 # hono-webhook-verify
 
+## 0.6.6
+
+### Patch Changes
+
+- [`c270301`](https://github.com/paveg/hono-webhook-verify/commit/c2703014c7294acdd050e3bf6e2b6459e7773193) Thanks [@paveg](https://github.com/paveg)! - No breaking changes. Security fix: the `stripe` provider parses `Stripe-Signature` in linear time. A long header of repeated keys used to cost seconds of CPU before the signature was checked.
+
 ## 0.6.5
 
 ### Patch Changes
