@@ -40,6 +40,31 @@ describe("stripe provider", () => {
 		expect(result.reason).toBe("invalid-signature");
 	});
 
+	it.each(["=,", "v1=,"])("parses a header of repeated %j pairs in linear time", async (pair) => {
+		const provider = stripe({ secret: SECRET });
+		const { header } = await generateStripeSignature(BODY, SECRET);
+		// 128 KB, the most header bytes Cloudflare Workers accepts. Copying the values for each
+		// pair took 2 to 9 seconds.
+		const headers = new Headers({
+			"Stripe-Signature": pair.repeat(128_000 / pair.length) + header,
+		});
+		const start = performance.now();
+		expect(await provider.verify({ rawBody: BODY, headers })).toEqual({ valid: true });
+		expect(performance.now() - start).toBeLessThan(1000);
+	});
+
+	it("uses the first t when the header repeats it", async () => {
+		const provider = stripe({ secret: SECRET });
+		const { header } = await generateStripeSignature(BODY, SECRET);
+		const verify = (value: string) =>
+			provider.verify({
+				rawBody: BODY,
+				headers: new Headers({ "Stripe-Signature": value }),
+			});
+		expect(await verify(`${header},t=1`)).toEqual({ valid: true });
+		expect((await verify(`t=1,${header}`)).valid).toBe(false);
+	});
+
 	it("rejects missing signature header", async () => {
 		const provider = stripe({ secret: SECRET });
 		const result = await provider.verify({

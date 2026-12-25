@@ -26,18 +26,18 @@ export function stripe(options: StripeOptions): WebhookProvider {
 				return { valid: false, reason: "missing-signature" };
 			}
 
-			// A Map, not an object: keys such as "__proto__" come from the request.
-			const pairs = new Map<string, string[]>();
+			// The first t and every v1, collected in one pass: this runs before the signature is
+			// checked, on a header the sender controls.
+			let timestamp: string | undefined;
+			const signatures: string[] = [];
 			for (const part of header.split(",")) {
 				const idx = part.indexOf("=");
 				if (idx === -1) continue;
 				const key = part.slice(0, idx).trim();
 				const value = part.slice(idx + 1).trim();
-				pairs.set(key, [...(pairs.get(key) ?? []), value]);
+				if (key === "t") timestamp ??= value;
+				else if (key === "v1") signatures.push(value);
 			}
-
-			const timestamp = pairs.get("t")?.[0];
-			const signatures = pairs.get("v1") ?? [];
 
 			if (!timestamp || signatures.length === 0) {
 				return { valid: false, reason: "missing-signature" };
